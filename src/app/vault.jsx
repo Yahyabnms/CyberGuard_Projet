@@ -1,3 +1,4 @@
+import VaultPasswordHelper from "../components/VaultPasswordHelper";
 import { useEffect, useMemo, useState } from "react";
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -112,6 +113,12 @@ export default function VaultScreen() {
           <Pressable style={styles.secondary} onPress={() => setVisible(!visible)}>
             <Text>{visible ? "Hide password" : "Show password"}</Text>
           </Pressable>
+          <VaultPasswordHelper
+            key={editing.id ?? "new"}
+            password={form.password}
+            disabled={state.busy}
+            onChangePassword={(password) => setForm((draft) => ({ ...draft, password }))}
+          />
           <TextInput style={styles.input} placeholder="Notes" value={form.notes}
             editable={!state.busy} multiline onChangeText={(notes) => setForm({ ...form, notes })} />
           {invalid ? <Text style={styles.error}>A title and password are required.</Text> : null}
