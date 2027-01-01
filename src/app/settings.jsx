@@ -2,11 +2,8 @@ import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  DEFAULT_INACTIVITY_DELAY_MS,
-  INACTIVITY_DELAY_KEY,
-} from "../integrations/inactivityPolicy";
-import { appThemeProvider, type AppTheme } from "../integrations/themeProvider";
+import { DEFAULT_INACTIVITY_DELAY_MS, INACTIVITY_DELAY_KEY } from "../integrations/inactivityPolicy";
+import { appThemeProvider } from "../integrations/themeProvider";
 import { useAuth } from "../auth/AuthContext";
 
 const delays = [
@@ -17,7 +14,7 @@ const delays = [
 
 export default function SettingsScreen() {
   const { setInactivityDelayMs } = useAuth();
-  const [theme, setTheme] = useState<AppTheme>(appThemeProvider.getTheme());
+  const [theme, setTheme] = useState(appThemeProvider.getTheme());
   const [delayMs, setDelayMs] = useState(DEFAULT_INACTIVITY_DELAY_MS);
 
   useEffect(() => {
@@ -26,12 +23,12 @@ export default function SettingsScreen() {
     });
   }, []);
 
-  const changeTheme = (nextTheme: AppTheme) => {
+  const changeTheme = (nextTheme) => {
     setTheme(nextTheme);
     appThemeProvider.setTheme(nextTheme);
   };
 
-  const changeDelay = async (nextDelayMs: number) => {
+  const changeDelay = async (nextDelayMs) => {
     setDelayMs(nextDelayMs);
     await setInactivityDelayMs(nextDelayMs);
   };
@@ -41,20 +38,13 @@ export default function SettingsScreen() {
       <Text style={styles.title}>Paramètres</Text>
       <Text style={styles.section}>Thème</Text>
       <View style={styles.row}>
-        <Pressable style={styles.option} onPress={() => changeTheme("light")}>
-          <Text>Clair</Text>
-        </Pressable>
-        <Pressable style={styles.option} onPress={() => changeTheme("dark")}>
-          <Text>Sombre</Text>
-        </Pressable>
+        <Pressable style={styles.option} onPress={() => changeTheme("light")}><Text>Clair</Text></Pressable>
+        <Pressable style={styles.option} onPress={() => changeTheme("dark")}><Text>Sombre</Text></Pressable>
       </View>
       <Text style={styles.section}>Verrouillage automatique</Text>
       {delays.map((delay) => (
-        <Pressable
-          key={delay.value}
-          style={[styles.delay, delayMs === delay.value && styles.selected]}
-          onPress={() => void changeDelay(delay.value)}
-        >
+        <Pressable key={delay.value} style={[styles.delay, delayMs === delay.value && styles.selected]}
+          onPress={() => void changeDelay(delay.value)}>
           <Text>{delay.label}</Text>
         </Pressable>
       ))}

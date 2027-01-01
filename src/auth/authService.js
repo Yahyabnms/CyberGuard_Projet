@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {
@@ -6,45 +7,53 @@ import {
   validatePassword,
   validatePasswordConfirmation,
 } from "./authValidation";
-import type {
-  AuthSession,
-  LoginInput,
-  RegisterInput,
-} from "./authTypes";
 import { vaultService } from "../integrations/vaultService";
 
 const USERS_KEY = "@cybergard/users";
 const SESSION_KEY = "cybergard.session";
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
-type StoredAccount = {
-  id: string;
-  name: string;
-  email: string;
-  salt: string;
-  passwordHash: string;
-};
+async function setSession(session) {
+  if (Platform.OS === "web") {
+    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    return;
+  }
+  await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
+}
+
+async function getSession() {
+  if (Platform.OS === "web") {
+    return await AsyncStorage.getItem(SESSION_KEY);
+  }
+  return await SecureStore.getItemAsync(SESSION_KEY);
+}
+
+async function deleteSession() {
+  if (Platform.OS === "web") {
+    await AsyncStorage.removeItem(SESSION_KEY);
+    return;
+  }
+  await SecureStore.deleteItemAsync(SESSION_KEY);
+}
 
 export class AuthError extends Error {
-  constructor(
-    public code: string,
-    message: string,
-  ) {
+  constructor(code, message) {
     super(message);
     this.name = "AuthError";
+    this.code = code;
   }
 }
 
-async function readAccounts(): Promise<StoredAccount[]> {
+async function readAccounts() {
   const value = await AsyncStorage.getItem(USERS_KEY);
   return value ? JSON.parse(value) : [];
 }
 
-async function writeAccounts(accounts: StoredAccount[]) {
+async function writeAccounts(accounts) {
   await AsyncStorage.setItem(USERS_KEY, JSON.stringify(accounts));
 }
 
-async function hashPassword(password: string, salt: string) {
+async function hashPassword(password, salt) {
   return Crypto.digestStringAsync(
     Crypto.CryptoDigestAlgorithm.SHA256,
     `${salt}:${password}`,
@@ -57,24 +66,16 @@ function createId() {
 }
 
 export const authService = {
-  async register(input: RegisterInput): Promise<AuthSession> {
+  async register(input) {
     const emailError = validateEmail(input.email);
     if (emailError) throw new AuthError("EMAIL_INVALID", emailError);
 
     const passwordError = validatePassword(input.password);
     if (passwordError) throw new AuthError("PASSWORD_INVALID", passwordError);
 
-    const confirmationError = validatePasswordConfirmation(
-      input.password,
-      input.confirmPassword,
-    );
-    if (confirmationError) {
-      throw new AuthError("PASSWORD_CONFIRMATION_INVALID", confirmationError);
-    }
-
-    if (!input.name.trim()) {
-      throw new AuthError("NAME_REQUIRED", "Le nom est obligatoire.");
-    }
+    const confirmationError = validatePasswordConfirmation(input.password, input.confirmPassword);
+    if (confirmationError) throw new AuthError("PASSWORD_CONFIRMATION_INVALID", confirmationError);
+    if (!input.name.trim()) throw new AuthError("NAME_REQUIRED", "Le nom est obligatoire.");
 
     const email = input.email.trim().toLowerCase();
     const accounts = await readAccounts();
@@ -83,10 +84,8 @@ export const authService = {
     }
 
     const saltBytes = Crypto.getRandomBytes(16);
-    const salt = Array.from(saltBytes, (byte) =>
-      byte.toString(16).padStart(2, "0"),
-    ).join("");
-    const account: StoredAccount = {
+    const salt = Array.from(saltBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const account = {
       id: createId(),
       name: input.name.trim(),
       email,
@@ -99,60 +98,56 @@ export const authService = {
       user: { id: account.id, name: account.name, email: account.email },
       expiresAt: Date.now() + SESSION_DURATION_MS,
     };
-    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
+    await setSession(session);
     await vaultService.endSession();
     await vaultService.clearUserData();
     await vaultService.startSession(account.id);
     return session;
   },
 
-  async login(input: LoginInput): Promise<AuthSession> {
+  async login(input) {
     const emailError = validateEmail(input.email);
     if (emailError) throw new AuthError("EMAIL_INVALID", emailError);
-    if (!input.password) {
-      throw new AuthError("PASSWORD_REQUIRED", "Le mot de passe est obligatoire.");
-    }
+    if (!input.password) throw new AuthError("PASSWORD_REQUIRED", "Le mot de passe est obligatoire.");
 
     const email = input.email.trim().toLowerCase();
     const account = (await readAccounts()).find((item) => item.email === email);
-    if (!account) {
-      throw new AuthError("INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect.");
-    }
+    if (!account) throw new AuthError("INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect.");
 
     const passwordHash = await hashPassword(input.password, account.salt);
     if (passwordHash !== account.passwordHash) {
       throw new AuthError("INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect.");
     }
 
-    const session: AuthSession = {
+    const session = {
       user: { id: account.id, name: account.name, email: account.email },
       expiresAt: Date.now() + SESSION_DURATION_MS,
     };
-    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
+    await setSession(session);
     await vaultService.endSession();
     await vaultService.clearUserData();
     await vaultService.startSession(account.id);
     return session;
   },
 
-  async logout(): Promise<void> {
+  async logout() {
     await vaultService.lock();
     await vaultService.endSession();
     await vaultService.clearUserData();
-    await SecureStore.deleteItemAsync(SESSION_KEY);
+    await deleteSession();
   },
 
-  async restoreSession(): Promise<AuthSession | null> {
-    const stored = await SecureStore.getItemAsync(SESSION_KEY);
+  async restoreSession() {
+    const stored = await getSession();
     if (!stored) {
       await vaultService.endSession();
       await vaultService.clearUserData();
       return null;
     }
 
-    const session = JSON.parse(stored) as AuthSession;
+    const session = JSON.parse(stored);
     if (!session.user?.id || session.expiresAt <= Date.now()) {
-      await SecureStore.deleteItemAsync(SESSION_KEY);
+      await deleteSession();
       await vaultService.lock();
       await vaultService.endSession();
       await vaultService.clearUserData();
@@ -163,9 +158,9 @@ export const authService = {
     return session;
   },
 
-  async deleteAllDemoData(): Promise<void> {
+  async deleteAllDemoData() {
     await AsyncStorage.removeItem(USERS_KEY);
-    await SecureStore.deleteItemAsync(SESSION_KEY);
+    await deleteSession();
     await vaultService.endSession();
     await vaultService.clearUserData();
   },

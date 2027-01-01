@@ -1,12 +1,12 @@
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validateEmail(email: string): string | null {
+export function validateEmail(email) {
   if (!email.trim()) return "L’adresse e-mail est obligatoire.";
   if (!EMAIL_REGEX.test(email.trim())) return "Saisissez une adresse e-mail valide.";
   return null;
 }
 
-export function validatePassword(password: string): string | null {
+export function validatePassword(password) {
   if (!password) return "Le mot de passe est obligatoire.";
   if (password.length < 8) return "Le mot de passe doit contenir au moins 8 caractères.";
   if (!/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
@@ -15,10 +15,7 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
-export function validatePasswordConfirmation(
-  password: string,
-  confirmPassword: string,
-) {
+export function validatePasswordConfirmation(password, confirmPassword) {
   if (!confirmPassword) return "Confirmez votre mot de passe.";
   if (password !== confirmPassword) return "Les mots de passe ne correspondent pas.";
   return null;

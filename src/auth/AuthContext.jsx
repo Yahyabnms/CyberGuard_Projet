@@ -6,8 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { AppState, type AppStateStatus } from "react-native";
-import type { AuthSession, AuthUser, LoginInput, RegisterInput } from "./authTypes";
+import { AppState } from "react-native";
 import { AuthError, authService } from "./authService";
 import { vaultService } from "../integrations/vaultService";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -16,26 +15,13 @@ import {
   INACTIVITY_DELAY_KEY,
 } from "../integrations/inactivityPolicy";
 
-type AuthContextValue = {
-  session: AuthSession | null;
-  user: AuthUser | null;
-  isRestoring: boolean;
-  isPending: boolean;
-  error: string | null;
-  register: (input: RegisterInput) => Promise<void>;
-  login: (input: LoginInput) => Promise<void>;
-  logout: () => Promise<void>;
-  clearError: () => void;
-  setInactivityDelayMs: (delayMs: number) => Promise<void>;
-};
+const AuthContext = createContext(null);
 
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-export function AuthProvider({ children }: React.PropsWithChildren) {
-  const [session, setSession] = useState<AuthSession | null>(null);
+export function AuthProvider({ children }) {
+  const [session, setSession] = useState(null);
   const [isRestoring, setIsRestoring] = useState(true);
   const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
   const [inactivityDelayMs, setInactivityDelayMsState] =
     useState(DEFAULT_INACTIVITY_DELAY_MS);
 
@@ -50,7 +36,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     });
   }, []);
 
-  const runPending = useCallback(async (action: () => Promise<AuthSession>) => {
+  const runPending = useCallback(async (action) => {
     setIsPending(true);
     setError(null);
     try {
@@ -59,7 +45,11 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       return nextSession;
     } catch (caught) {
       if (caught instanceof AuthError) setError(caught.message);
-      else setError("Une erreur réseau ou système est survenue.");
+      else setError(
+        caught instanceof Error && caught.message
+          ? caught.message
+          : "Une erreur réseau ou système est survenue.",
+      );
       throw caught;
     } finally {
       setIsPending(false);
@@ -67,11 +57,11 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   }, []);
 
   const register = useCallback(
-    (input: RegisterInput) => runPending(() => authService.register(input)).then(() => undefined),
+    (input) => runPending(() => authService.register(input)).then(() => undefined),
     [runPending],
   );
   const login = useCallback(
-    (input: LoginInput) => runPending(() => authService.login(input)).then(() => undefined),
+    (input) => runPending(() => authService.login(input)).then(() => undefined),
     [runPending],
   );
 
@@ -91,7 +81,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   useEffect(() => {
     if (!session) return;
 
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let timer = null;
 
     const schedule = async () => {
       const saved = await AsyncStorage.getItem(INACTIVITY_DELAY_KEY);
@@ -105,7 +95,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       }, nextDelay);
     };
 
-    const onAppStateChange = (state: AppStateStatus) => {
+    const onAppStateChange = (state) => {
       if (state === "active") void schedule();
       else if (state === "background" || state === "inactive") {
         if (timer) clearTimeout(timer);
@@ -120,7 +110,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     };
   }, [session, inactivityDelayMs]);
 
-  const setInactivityDelayMs = useCallback(async (delayMs: number) => {
+  const setInactivityDelayMs = useCallback(async (delayMs) => {
     await AsyncStorage.setItem(INACTIVITY_DELAY_KEY, String(delayMs));
     setInactivityDelayMsState(delayMs);
   }, []);

@@ -14,6 +14,9 @@ export default function DashboardScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Dashboard</Text>
       <Text>Bienvenue, {user?.name}</Text>
+      <Pressable style={styles.button} onPress={() => router.push("/vault")}>
+        <Text style={styles.buttonText}>Coffre-fort</Text>
+      </Pressable>
       <Pressable style={styles.button} onPress={() => router.push("/settings")} disabled={isPending}>
         <Text style={styles.buttonText}>Paramètres</Text>
       </Pressable>

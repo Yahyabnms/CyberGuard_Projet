@@ -1,19 +1,8 @@
 import { useState } from "react";
 import { Link } from "expo-router";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAuth } from "../auth/AuthContext";
-import {
-  validateEmail,
-  validatePassword,
-  validatePasswordConfirmation,
-} from "../auth/authValidation";
+import { validateEmail, validatePassword, validatePasswordConfirmation } from "../auth/authValidation";
 
 export default function RegisterScreen() {
   const { register, isPending, error, clearError } = useAuth();
@@ -21,7 +10,7 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState(null);
 
   const submit = async () => {
     clearError();
@@ -29,9 +18,7 @@ export default function RegisterScreen() {
       setFieldError("Le nom est obligatoire.");
       return;
     }
-    const validation =
-      validateEmail(email) ||
-      validatePassword(password) ||
+    const validation = validateEmail(email) || validatePassword(password) ||
       validatePasswordConfirmation(password, confirmPassword);
     if (validation) {
       setFieldError(validation);
@@ -45,9 +32,12 @@ export default function RegisterScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Créer un compte</Text>
       <TextInput style={styles.input} placeholder="Nom" value={name} onChangeText={setName} editable={!isPending} />
-      <TextInput style={styles.input} placeholder="Adresse e-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" editable={!isPending} />
-      <TextInput style={styles.input} placeholder="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry editable={!isPending} />
-      <TextInput style={styles.input} placeholder="Confirmer le mot de passe" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry editable={!isPending} />
+      <TextInput style={styles.input} placeholder="Adresse e-mail" value={email} onChangeText={setEmail}
+        autoCapitalize="none" keyboardType="email-address" editable={!isPending} />
+      <TextInput style={styles.input} placeholder="Mot de passe" value={password} onChangeText={setPassword}
+        secureTextEntry editable={!isPending} />
+      <TextInput style={styles.input} placeholder="Confirmer le mot de passe" value={confirmPassword}
+        onChangeText={setConfirmPassword} secureTextEntry editable={!isPending} />
       {(fieldError || error) ? <Text style={styles.error}>{fieldError || error}</Text> : null}
       <Pressable style={[styles.button, isPending && styles.disabled]} onPress={submit} disabled={isPending}>
         {isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>S’inscrire</Text>}

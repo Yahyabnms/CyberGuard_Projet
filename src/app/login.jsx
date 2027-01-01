@@ -1,13 +1,6 @@
 import { useState } from "react";
 import { Link } from "expo-router";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAuth } from "../auth/AuthContext";
 import { validateEmail } from "../auth/authValidation";
 
@@ -15,7 +8,7 @@ export default function LoginScreen() {
   const { login, isPending, error, clearError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState(null);
 
   const submit = async () => {
     clearError();
@@ -35,40 +28,15 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Connexion CyberGuard</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Adresse e-mail"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        editable={!isPending}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Mot de passe"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        editable={!isPending}
-      />
-      {(fieldError || error) ? (
-        <Text style={styles.error}>{fieldError || error}</Text>
-      ) : null}
-      <Pressable
-        style={[styles.button, isPending && styles.disabled]}
-        onPress={submit}
-        disabled={isPending}
-      >
-        {isPending ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Se connecter</Text>
-        )}
+      <TextInput style={styles.input} placeholder="Adresse e-mail" value={email} onChangeText={setEmail}
+        autoCapitalize="none" keyboardType="email-address" editable={!isPending} />
+      <TextInput style={styles.input} placeholder="Mot de passe" value={password} onChangeText={setPassword}
+        secureTextEntry editable={!isPending} />
+      {(fieldError || error) ? <Text style={styles.error}>{fieldError || error}</Text> : null}
+      <Pressable style={[styles.button, isPending && styles.disabled]} onPress={submit} disabled={isPending}>
+        {isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Se connecter</Text>}
       </Pressable>
-      <Link href="/register" style={styles.link}>
-        Créer un compte
-      </Link>
+      <Link href="/register" style={styles.link}>Créer un compte</Link>
     </View>
   );
 }
